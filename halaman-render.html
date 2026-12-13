@@ -3,7 +3,7 @@
 <style>body{font-family:system-ui,sans-serif;margin:16px;background:#101418;color:#e8eef4}h1{font-size:20px;margin:0 0 4px}p{margin:4px 0 12px;color:#aeb9c4;max-width:680px}button{font-size:16px;padding:10px 16px;margin:0 8px 8px 0;border:0;border-radius:8px;background:#e2603f;color:#fff;cursor:pointer}button:disabled{background:#44505a}button.sekunder{background:#128a7d}#status{white-space:pre-wrap;background:#171d23;border:1px solid #2a343e;border-radius:8px;padding:12px;font-family:ui-monospace,monospace;font-size:13px;min-height:120px;max-width:900px}#status .err{color:#ff8a8a}#status .ok{color:#8ae6a8}canvas{display:block;width:270px;height:480px;margin-top:12px;border:1px solid #2a343e;border-radius:8px;background:#f3e2c8}a#unduh{display:none;font-size:16px;margin:8px 0}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.js","mp4-muxer":"https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs"}}</script></head>
 <body><h1>Meme Sinta dan Sinti — Model Anime VRoid CC0</h1>
-<p>Sinta (aksen oranye, jepit bunga) dan Sinti (aksen teal, bando) bergoyang kompak di ruang tamu Desa Harmoni, kamera dari atas, ekspresi VRM berganti mengikuti beat musik sintesis 120 BPM. Model sampel VRoid pixiv berlisensi CC0. Durasi 16 detik, 30fps = 480 frame, looping mulus, digambar satu-satu dan dijahit jadi MP4 bersuara di halaman ini.</p>
+<p>Sinta (aksen oranye, jepit bunga) dan Sinti (aksen teal, bando) bergoyang kompak di ruang tamu Desa Harmoni, kamera dari atas, gerakan dan ekspresi mengikuti urutan video referensi (tunduk, lirikan sombong, mendekat, mata bintang, miring berlawanan) memakai model kita sendiri, beat musik sintesis sendiri. Model sampel VRoid pixiv berlisensi CC0. Durasi 31 detik, 30fps = 930 frame, looping mulus, digambar satu-satu dan dijahit jadi MP4 bersuara di halaman ini.</p>
 <button id="btn1080" disabled>Render 1080p (1080×1920)</button><button id="btn4k" class="sekunder" disabled>Render 4K (2160×3840)</button><br>
 <a id="unduh" href="#" download>⬇ Unduh MP4 hasil render</a><div id="status">Memuat model anime…</div><canvas id="layar" width="270" height="480"></canvas>
 <script type="module">
@@ -11,13 +11,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
-const FPS=30,DURASI=16,TOTAL_FRAME=FPS*DURASI,BPM=120;
+const FPS=30,DURASI=31,TOTAL_FRAME=FPS*DURASI,BPM=60*60/31; // 60 beat pas 31 dtk, loop mulus
 const statusEl=document.getElementById('status'),canvas=document.getElementById('layar'),unduhEl=document.getElementById('unduh');
 window.__result={done:false,error:null,size:0,frames:0,audio:false};
 function log(m,c){const s=document.createElement('span');if(c)s.className=c;s.textContent=m+'\n';statusEl.appendChild(s);}
 function setStatus(m){statusEl.textContent=m+'\n';}
 const q=new URLSearchParams(location.search);
-const HEAD=parseFloat(q.get('head')||'1.38'),BODY=parseFloat(q.get('body')||'0.82'),GAP=parseFloat(q.get('gap')||'0.24');
+const HEAD=parseFloat(q.get('head')||'1.38'),BODY=parseFloat(q.get('body')||'0.82'),GAP=parseFloat(q.get('gap')||'0.20');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf3e2c2);
 const camera=new THREE.PerspectiveCamera(38,9/16,.1,50);
 scene.add(new THREE.HemisphereLight(0xfff2dd,0x8a6a4a,1.5));
@@ -90,13 +90,26 @@ function addAccessory(vrm,kind){
     const petal=new THREE.MeshStandardMaterial({color:0xffb84d,roughness:.6});
     for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),petal);const a=i/5*Math.PI*2;p.position.set(Math.cos(a)*.025,Math.sin(a)*.025,0);p.scale.z=.45;g.add(p);}
     const c=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),new THREE.MeshStandardMaterial({color:0xe2603f,roughness:.6}));c.scale.z=.5;g.add(c);
-    g.position.set(-.075,.12,.082);g.rotation.set(-.25,.35,0);
+    g.position.set(-.075,.12,-.082);g.rotation.set(-.25,.35,0);
   }else{
     const band=new THREE.Mesh(new THREE.TorusGeometry(.13,.014,10,32,Math.PI),new THREE.MeshStandardMaterial({color:0x14b8a6,roughness:.55}));
     band.rotation.z=0;g.add(band);g.position.set(0,.06,.035);g.rotation.x=-.18;
   }
   g.traverse(o=>{o.castShadow=true;});
   head.add(g);
+  // Overlay bintang kuning di depan mata, muncul hanya fase mata bintang (16-17,2 dtk)
+  const bentuk=new THREE.Shape();
+  for(let i=0;i<10;i++){const r=i%2?0.013:0.031,a=i/10*Math.PI*2-Math.PI/2;
+    const x=Math.cos(a)*r,y=Math.sin(a)*r;i?bentuk.lineTo(x,y):bentuk.moveTo(x,y);}
+  bentuk.closePath();
+  const bintang=new THREE.Group();
+  const bahanBintang=new THREE.MeshBasicMaterial({color:0xffd83d,transparent:true,opacity:0,depthTest:false,side:THREE.DoubleSide});
+  for(const sx of[-1,1]){
+    const b=new THREE.Mesh(new THREE.ShapeGeometry(bentuk),bahanBintang);
+    b.position.set(sx*0.034,0.052,-0.105);b.renderOrder=99;bintang.add(b);
+  }
+  bintang.visible=false;head.add(bintang);
+  vrm.scene.userData.bintang={grup:bintang,bahan:bahanBintang};
 }
 async function place(url,x,flip,accent,clothKeys,kind){
   const vrm=await loadVRM(url);VRMUtils.rotateVRM0(vrm);
@@ -120,38 +133,59 @@ async function muatModel(){
 }
 const halus=x=>{x=Math.min(Math.max(x,0),1);return x*x*(3-2*x);};
 function bump(t,a,b,n=.45){if(t<a||t>b)return 0;return halus((t-a)/n)*halus((b-t)/n);}
-function kedip(t){for(const a of[1.25,14.4]){const d=t-a;if(d>=0&&d<.22)return Math.sin(d/.22*Math.PI)*.92;}return 0;}
+function kedip(t){for(const a of[2.6,9.8,19.5,28.6]){const d=t-a;if(d>=0&&d<.22)return Math.sin(d/.22*Math.PI)*.92;}return 0;}
+// Amplop fase: naik halus di a..a+n, turun halus di b-n..b
+function fase(t,a,b,n=.5){return bump(t,a,b,n);}
 const PRESET=['happy','relaxed','angry','sad','surprised','blink','blinkLeft','blinkRight','aa','ih','ou','ee','oh'];
 function ekspresi(vrm,t,flip){
   const em=vrm.expressionManager;if(!em)return;
   for(const p of PRESET){try{em.setValue(p,0);}catch(e){}}
   const set=(p,v)=>{try{em.setValue(p,Math.max(0,Math.min(1,v)));}catch(e){}};
-  if(t<2){set('happy',.28);set('relaxed',.12);set('blink',kedip(t));}
-  else if(t<3){set('happy',.45);set('relaxed',.35);set('blink',1);}
-  else if(t<6){set('happy',.12);set(flip>0?'blinkLeft':'blinkRight',.75);set('blink',.18);}
-  else if(t<9){set('blink',1);set('oh',.75);set('surprised',.45);}
-  else if(t<11){set('happy',1);set('aa',.55);set('surprised',.25);}
-  else if(t<13){set('relaxed',.85);set('happy',.35);set('blink',1);}
-  else{set('happy',1);set('aa',.4);set('blink',kedip(t));}
+  // Urutan referensi @wansjonesevenfour (31 dtk):
+  const tunduk=fase(t,0.15,1.15,.35);        // 0-1: bow kompak, mata menutup sebentar
+  const sombong=fase(t,4,8,.8);              // 4-8: setengah merem melirik sombong
+  const dekat=fase(t,11,14.2,.9);            // 11-15: mendekat, mata merem >_<
+  const tenang=fase(t,13.8,15.6,.7);         // lalu mata tertutup tenang
+  const bintang=fase(t,16,17.2,.35);         // 16-17: mata bintang
+  const miring=fase(t,22,26,.8);             // 22-26: mulut berubah, kepala miring berlawanan
+  const lebar=Math.max(0,1-Math.max(tunduk,sombong,dekat,tenang,bintang));
+  set('happy',.3*lebar+.55*bintang+.25*tenang+(flip>0?.75:.15)*miring);
+  set('relaxed',.15*lebar+.85*tenang+.4*tunduk);
+  set('surprised',.5*bintang+.35*dekat);
+  set('blink',Math.max(kedip(t)*lebar,tunduk*.95,dekat,tenang,bintang*.15));
+  set(flip>0?'blinkLeft':'blinkRight',sombong*.65);
+  set('blink',Math.max(kedip(t)*lebar,tunduk*.95,dekat,tenang,bintang*.15,sombong*.35));
+  set('oh',.7*dekat*(1-tenang));
+  set('aa',.6*bintang+(flip>0?.7:0)*miring);
+  set('ih',(flip<0?.85:0)*miring);           // kiri meringis, kanan senyum terbuka
+  set('angry',(flip<0?.3:0)*miring);
+  const b=vrm.scene.userData.bintang;
+  if(b){b.grup.visible=bintang>0.02;b.bahan.opacity=bintang;
+    const sk=.6+.4*bintang;b.grup.scale.set(sk,sk,1);}
 }
 function bone(vrm,n){return vrm.humanoid.getNormalizedBoneNode(n);}
 function poseSatu(vrm,t,sisi){
-  const beat=t*BPM/60,bob=.5-.5*Math.cos(beat*Math.PI*2),goyang=Math.sin(t*Math.PI);
-  const condong=bump(t,6,9,.7),tunduk=bump(t,2,3,.35),bintang=bump(t,9,11,.4),sombong=bump(t,3,6,.5);
-  vrm.scene.position.set(vrm.scene.userData.baseX,bob*.03-condong*.025,condong*.16);
-  vrm.scene.rotation.set(-condong*.06,Math.PI+goyang*.035,goyang*.05);
+  const beat=t*BPM/60,bob=.5-.5*Math.cos(beat*Math.PI*2),goyang=Math.sin(beat*Math.PI);
+  const tunduk=fase(t,0.15,1.15,.35),sombong=fase(t,4,8,.8),condong=fase(t,11,15,.9),
+        bintang=fase(t,16,17.2,.35),miring=fase(t,22,26,.8),tenang=fase(t,13.8,15.6,.7);
+  // Badan: bobbing kompak di tempat; condong mendekat kamera 11-15; bow kecil 0-1
+  vrm.scene.position.set(vrm.scene.userData.baseX,
+    bob*.03-condong*.03-tunduk*.02,condong*.27);
+  vrm.scene.rotation.set(-condong*.07-tunduk*.05,Math.PI+goyang*.03,goyang*.045);
   const neck=bone(vrm,'neck'),head=bone(vrm,'head'),chest=bone(vrm,'upperChest')||bone(vrm,'chest');
-  if(neck)neck.rotation.set(.12-tunduk*.25+condong*.03,0,goyang*.035*sisi);
-  if(head)head.rotation.set(.2-tunduk*.55+condong*.06+Math.sin(beat*Math.PI*2)*.035,
-    Math.sin(t*Math.PI*.5)*.1+sombong*.24*sisi,
-    vrm.scene.userData.flip*.06+goyang*.07*sisi+sombong*.16*sisi+bump(t,13,16,.5)*.12*-sisi);
-  if(chest)chest.rotation.set(condong*.08,0,goyang*.035);
-  const ayun=Math.sin(beat*Math.PI*2)*.28;
+  if(neck)neck.rotation.set(.12-tunduk*.3+condong*.04,0,goyang*.03*sisi);
+  if(head)head.rotation.set(
+    .2-tunduk*.6+condong*.08-tenang*.06+Math.sin(beat*Math.PI*2)*.04,
+    sombong*.08*sisi+Math.sin(beat*Math.PI*.5)*.05,
+    goyang*.06*sisi+sombong*.18*sisi+miring*.34*sisi+bintang*.1*-sisi);
+  if(chest)chest.rotation.set(condong*.09+tunduk*.06,0,goyang*.03+miring*.05*sisi);
+  const ayun=Math.sin(beat*Math.PI*2)*.26;
   for(const side of['left','right']){
     const sign=side==='left'?1:-1,ua=bone(vrm,side+'UpperArm'),la=bone(vrm,side+'LowerArm');
-    if(ua)ua.rotation.set((side==='left'?ayun:-ayun)-condong*.45,0,sign*(1.12-bintang*1.85-bob*.1));
-    if(la)la.rotation.set(-.18-bintang*.25,0,sign*.12);
-    const leg=bone(vrm,side+'UpperLeg');if(leg)leg.rotation.x=(side==='left'?1:-1)*Math.sin(beat*Math.PI*2)*.045;
+    if(ua)ua.rotation.set((side==='left'?ayun:-ayun)-condong*.5-tunduk*.2,0,
+      sign*(1.12-bintang*1.9-bob*.1));
+    if(la)la.rotation.set(-.18-bintang*.3,0,sign*.12);
+    const leg=bone(vrm,side+'UpperLeg');if(leg)leg.rotation.x=(side==='left'?1:-1)*Math.sin(beat*Math.PI*2)*.04;
   }
   ekspresi(vrm,t,vrm.scene.userData.flip);
 }
@@ -159,8 +193,8 @@ function pose(t,advance=true){
   const tt=((t%DURASI)+DURASI)%DURASI;
   if(sinta&&sinti){poseSatu(sinta,tt,-1);poseSatu(sinti,tt,1);
     if(advance){for(const v of[sinta,sinti]){v.update(1/60);v.update(1/60);}}}
-  camera.position.set(0,parseFloat(q.get('camy')||'1.85'),parseFloat(q.get('camz')||'1.92'));
-  camera.lookAt(0,parseFloat(q.get('looky')||'0.78'),0);
+  camera.position.set(0,parseFloat(q.get('camy')||'1.66'),parseFloat(q.get('camz')||'1.62'));
+  camera.lookAt(0,parseFloat(q.get('looky')||'0.88'),0);
 }
 function siapkanSpring(){
   pose(0,false);
@@ -241,7 +275,7 @@ async function buatMusik() {
     osc.start(waktu); osc.stop(waktu + 0.34);
     osc2.start(waktu); osc2.stop(waktu + 0.2);
   }
-  // Progresi ceria C - G - Am - F, 2 bar per akor, total 8 bar = 16 detik
+  // Progresi ceria C - G - Am - F, 2 bar per akor, total 15 bar = 31 detik
   const akar = [36, 43, 45, 41]; // C2 G2 A2 F2 (midi)
   // Melodi pentatonik per bar (langkah 8th note, -1 = diam)
   const melodi = [
@@ -251,7 +285,7 @@ async function buatMusik() {
     [77, -1, 81, -1, 79, -1, 76, -1], [74, -1, 72, -1, -1, -1, -1, -1],
   ];
   const spb = 60 / BPM; // detik per beat
-  for (let bar = 0; bar < 8; bar++) {
+  for (let bar = 0; bar < 15; bar++) {
     const tBar = bar * 4 * spb;
     const root = akar[Math.floor(bar / 2) % 4];
     for (let beat = 0; beat < 4; beat++) {
@@ -264,7 +298,7 @@ async function buatMusik() {
       bass(t + spb / 2, root + 12);
     }
     for (let langkah = 0; langkah < 8; langkah++) {
-      const m = melodi[bar][langkah];
+      const m = melodi[bar % 8][langkah];
       if (m > 0) pluck(tBar + langkah * spb / 2, m, bar >= 4 ? 0.34 : 0.3);
     }
     // Arpeggio lembut pengisi di bar genap
@@ -272,9 +306,9 @@ async function buatMusik() {
       for (let i = 0; i < 4; i++)
         pluck(tBar + i * spb + spb / 2, root + 36 + [0, 4, 7, 12][i], 0.12);
   }
-  // Sparkle saat mata bintang (9-11 detik)
-  for (let i = 0; i < 8; i++)
-    pluck(9 + i * 0.25, 88 + [0, 4, 7, 12, 7, 4, 12, 16][i], 0.14);
+  // Sparkle saat mata bintang (16-17,2 detik)
+  for (let i = 0; i < 6; i++)
+    pluck(16 + i * 0.2, 88 + [0, 4, 7, 12, 7, 16][i], 0.14);
   return ctx.startRendering();
 }
 
@@ -401,7 +435,7 @@ async function renderTes(w, h, totalFrame, namaFile) {
     // Suara dulu: render musik lalu encode AAC per potong 1024 sampel
     let audioEncoder = null;
     if (pakaiAudio) {
-      log('Membuat musik sintesis 120 BPM…');
+      log('Membuat musik sintesis mengikuti beat gerakan…');
       const bufferMusik = await buatMusik();
       audioEncoder = new AudioEncoder({
         output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
@@ -476,7 +510,7 @@ async function renderTes(w, h, totalFrame, namaFile) {
         `(rata-rata ${(totalDetik * 1000 / totalFrame).toFixed(0)} ms/frame; ` +
         `gambar ${(totalGambar / totalFrame).toFixed(0)} ms, encode ${(totalEncode / totalFrame).toFixed(0)} ms)`, 'ok');
     log(`Ukuran file MP4: ${blob.size.toLocaleString('id-ID')} byte, ` +
-        `suara: ${pakaiAudio ? audio.nama + ' 120 BPM' : 'tidak ada'}. ` +
+        `suara: ${pakaiAudio ? audio.nama + ' beat sintesis' : 'tidak ada'}. ` +
         `Video hasilnya mulus ${FPS}fps dan looping ${DURASI} detik.`, 'ok');
     window.__result = { done: true, error: null, size: blob.size, frames: totalFrame,
                         detik: totalDetik, audio: pakaiAudio ? audio.nama : false, url };
