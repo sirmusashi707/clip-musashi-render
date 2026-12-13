@@ -43,6 +43,34 @@ scene.add(table);
 
 let sinta=null,sinti=null;
 async function loadVRM(url){const loader=new GLTFLoader();loader.register(p=>new VRMLoaderPlugin(p));const g=await loader.loadAsync(url);return g.userData.vrm;}
+// Model VRM dikirim sebagai chunk teks base64+gzip (model1-00.txt dst) karena
+// konektor GitHub hanya menerima file UTF-8. Di sini chunk digabung dan dibongkar.
+const CHUNK_MODEL={model1:4,model2:4};
+async function urlDariChunk(nama){
+  const jumlah=CHUNK_MODEL[nama];
+  if(!jumlah)throw new Error('Model tidak dikenal: '+nama);
+  if(typeof DecompressionStream==='undefined')
+    throw new Error('Browser ini tidak mendukung DecompressionStream — model chunk tidak bisa dibongkar. Pakai Chrome versi baru.');
+  const bagian=new Array(jumlah);let selesai=0;
+  await Promise.all(Array.from({length:jumlah},async(_,i)=>{
+    const berkas=`./${nama}-${String(i).padStart(2,'0')}.txt`;
+    const r=await fetch(berkas);
+    if(!r.ok)throw new Error(`Chunk ${berkas} gagal dimuat (HTTP ${r.status}). Pastikan semua file model*-*.txt ada di folder yang sama dengan halaman ini.`);
+    bagian[i]=(await r.text()).trim();
+    selesai++;log(`Chunk ${nama}: ${selesai}/${jumlah} termuat…`);
+  }));
+  const b64=bagian.join('');
+  let biner;
+  try{biner=atob(b64);}catch(e){throw new Error('Chunk '+nama+' rusak: base64 tidak valid ('+e.message+').');}
+  const gz=new Uint8Array(biner.length);
+  for(let i=0;i<biner.length;i++)gz[i]=biner.charCodeAt(i);
+  let buffer;
+  try{
+    buffer=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }catch(e){throw new Error('Chunk '+nama+' gagal dibongkar (gzip): '+e.message);}
+  log(`Model ${nama} terbongkar: ${(buffer.byteLength/1048576).toFixed(2)} MB.`,'ok');
+  return URL.createObjectURL(new Blob([buffer],{type:'model/gltf-binary'}));
+}
 function tint(vrm,accent,clothKeys){
   const seen=new Set();
   vrm.scene.traverse(o=>{
@@ -83,8 +111,10 @@ async function place(url,x,flip,accent,clothKeys,kind){
 }
 async function muatModel(){
   setStatus('Memuat model anime CC0…');
-  sinta=await place(q.get('m1')||'./model1.vrm',-GAP,1,0xff6b4a,['onepice','tops'],'bunga');
-  sinti=await place(q.get('m2')||'./model2.vrm',GAP,-1,0x14b8a6,['tops','bottoms'],'bando');
+  const url1=q.get('m1')||await urlDariChunk('model1');
+  const url2=q.get('m2')||await urlDariChunk('model2');
+  sinta=await place(url1,-GAP,1,0xff6b4a,['onepice','tops'],'bunga');
+  sinti=await place(url2,GAP,-1,0x14b8a6,['tops','bottoms'],'bando');
   document.getElementById('btn1080').disabled=false;document.getElementById('btn4k').disabled=false;
   log('Model Sinta dan Sinti termuat.','ok');
 }
